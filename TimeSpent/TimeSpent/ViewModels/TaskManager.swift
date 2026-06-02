@@ -15,7 +15,8 @@ class TaskManager: ObservableObject {
 
     private let persistence: PersistenceController
     private var timer: Timer?
-    private var cancellables = Set<AnyCancellable>()
+    private var sessionStart: Date? // when current tracking session began
+    private var isPaused: Bool = false
 
     var menuBarTitle: String {
         guard let task = currentTask, let name = task.name else {
@@ -37,7 +38,38 @@ class TaskManager: ObservableObject {
         self.persistence = persistence
         loadOrCreateCurrentTask()
         startTimer()
+        setupScreenObservers()
     }
+
+    // MARK: - Session Tracking
+
+    /// Begin a new tracking session (app launch or screen unlock)
+    func resumeTracking() {
+        guard isPaused else { return }
+        isPaused = false
+        sessionStart = Date()
+        startTimer()
+    }
+
+    /// Pause tracking (app quit or screen lock) - saves accumulated time
+    func pauseTracking() {
+        guard !isPaused else { return }
+        isPaused = true
+        flushSessionTime()
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Flush the current session's elapsed time into CoreData's accumulatedTime
+    private func flushSessionTime() {
+        guard let task = currentTask, let start = sessionStart else { return }
+        let sessionElapsed = Date().timeIntervalSince(start)
+        task.accumulatedTime += sessionElapsed
+        sessionStart = Date() // reset session start
+        persistence.save()
+    }
+
+    // MARK: - Lifecycle
 
     private func loadOrCreateCurrentTask() {
         let context = persistence.container.viewContext
@@ -48,13 +80,17 @@ class TaskManager: ObservableObject {
 
         if let existing = try? context.fetch(request).first {
             currentTask = existing
-            updateElapsedTime()
         } else {
             createTask(name: "IDLE")
         }
+        // Start a fresh tracking session
+        sessionStart = Date()
+        isPaused = false
+        updateElapsedTime()
     }
 
     private func startTimer() {
+        timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             DispatchQueue.main.async {
                 self?.updateElapsedTime()
@@ -63,12 +99,45 @@ class TaskManager: ObservableObject {
     }
 
     private func updateElapsedTime() {
-        guard let startedAt = currentTask?.startedAt else {
+        guard let task = currentTask else {
             elapsedTime = 0
             return
         }
-        elapsedTime = Date().timeIntervalSince(startedAt)
+        let stored = task.accumulatedTime
+        let sessionElapsed = sessionStart.map { Date().timeIntervalSince($0) } ?? 0
+        elapsedTime = stored + sessionElapsed
     }
+
+    private func setupScreenObservers() {
+        // Screen lock -> pause tracking
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(screenDidLock),
+            name: NSNotification.Name("com.apple.screenIsLocked"),
+            object: nil
+        )
+        // Screen unlock -> resume tracking
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(screenDidUnlock),
+            name: NSNotification.Name("com.apple.screenIsUnlocked"),
+            object: nil
+        )
+    }
+
+    @objc private func screenDidLock() {
+        DispatchQueue.main.async { [weak self] in
+            self?.pauseTracking()
+        }
+    }
+
+    @objc private func screenDidUnlock() {
+        DispatchQueue.main.async { [weak self] in
+            self?.resumeTracking()
+        }
+    }
+
+    // MARK: - Task Actions
 
     func createTask(name: String) {
         let context = persistence.container.viewContext
@@ -76,14 +145,17 @@ class TaskManager: ObservableObject {
         task.id = UUID()
         task.name = name
         task.startedAt = Date()
+        task.accumulatedTime = 0
         task.state = TaskState.active.rawValue
         currentTask = task
+        sessionStart = Date()
         persistence.save()
         updateElapsedTime()
     }
 
     func markCurrentComplete() {
         guard let task = currentTask else { return }
+        flushSessionTime()
         task.state = TaskState.completed.rawValue
         task.endedAt = Date()
         persistence.save()
@@ -92,6 +164,7 @@ class TaskManager: ObservableObject {
 
     func switchTask(to name: String) {
         guard let task = currentTask else { return }
+        flushSessionTime()
         task.state = TaskState.inactive.rawValue
         task.endedAt = Date()
         persistence.save()
@@ -101,6 +174,7 @@ class TaskManager: ObservableObject {
     func resumeTask(_ task: TaskEntry) {
         // Pause current task
         if let current = currentTask {
+            flushSessionTime()
             current.state = TaskState.inactive.rawValue
             current.endedAt = Date()
         }
@@ -111,8 +185,10 @@ class TaskManager: ObservableObject {
         newEntry.id = UUID()
         newEntry.name = task.name
         newEntry.startedAt = Date()
+        newEntry.accumulatedTime = 0
         newEntry.state = TaskState.active.rawValue
         currentTask = newEntry
+        sessionStart = Date()
         persistence.save()
         updateElapsedTime()
     }

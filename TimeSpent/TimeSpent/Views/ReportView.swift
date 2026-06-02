@@ -35,7 +35,7 @@ struct ReportView: View {
                     .width(min: 140, ideal: 160)
 
                     TableColumn("Time Spent") { task in
-                        Text(formatDuration(start: task.startedAt, end: task.endedAt, state: task.state))
+                        Text(formatDuration(task: task))
                             .font(.system(.body, design: .monospaced))
                     }
                     .width(min: 80, ideal: 100)
@@ -55,10 +55,8 @@ struct ReportView: View {
         return formatter.string(from: date)
     }
 
-    private func formatDuration(start: Date?, end: Date?, state: String?) -> String {
-        guard let start = start else { return "—" }
-        let endDate = end ?? (state == TaskState.active.rawValue ? Date() : start)
-        let interval = endDate.timeIntervalSince(start)
+    private func formatDuration(task: TaskEntry) -> String {
+        let interval = task.accumulatedTime
         let hours = Int(interval) / 3600
         let minutes = (Int(interval) % 3600) / 60
         if hours > 0 {

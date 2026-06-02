@@ -4,7 +4,6 @@ import SwiftUI
 struct TimeSpentApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var taskManager = TaskManager()
-    @StateObject private var unlockObserver = UnlockObserver()
     @State private var showReport = false
     @Environment(\.openWindow) private var openWindow
 

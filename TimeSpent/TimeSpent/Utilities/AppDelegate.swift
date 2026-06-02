@@ -12,6 +12,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupUnlockObserver()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        // Save accumulated time before quitting so it doesn't count offline time
+        taskManager?.pauseTracking()
+    }
+
     func setupHourlyTimer() {
         hourlyTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             self?.showChangeTaskWindow()
