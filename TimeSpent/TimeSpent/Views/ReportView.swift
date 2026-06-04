@@ -65,36 +65,3 @@ struct ReportView: View {
         return "\(minutes)m"
     }
 }
-
-struct StateBadge: View {
-    let state: String
-
-    var body: some View {
-        Text(state)
-            .font(.caption)
-            .fontWeight(.semibold)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .background(backgroundColor)
-            .foregroundColor(foregroundColor)
-            .cornerRadius(4)
-    }
-
-    private var backgroundColor: Color {
-        switch state {
-        case TaskState.active.rawValue: return .green.opacity(0.15)
-        case TaskState.inactive.rawValue: return .orange.opacity(0.15)
-        case TaskState.completed.rawValue: return .blue.opacity(0.15)
-        default: return .gray.opacity(0.15)
-        }
-    }
-
-    private var foregroundColor: Color {
-        switch state {
-        case TaskState.active.rawValue: return .green
-        case TaskState.inactive.rawValue: return .orange
-        case TaskState.completed.rawValue: return .blue
-        default: return .gray
-        }
-    }
-}

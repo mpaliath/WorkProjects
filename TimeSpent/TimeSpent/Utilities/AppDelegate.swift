@@ -18,26 +18,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func setupHourlyTimer() {
-        hourlyTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
-            self?.showChangeTaskWindow()
+        hourlyTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in
+            DispatchQueue.main.async {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
         }
     }
 
     func setupUnlockObserver() {
-        unlockObserver?.onUnlock { [weak self] in
-            self?.showChangeTaskWindow()
+        unlockObserver?.onUnlock {
+            DispatchQueue.main.async {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
         }
     }
-
-    func showChangeTaskWindow() {
-        DispatchQueue.main.async {
-            NSApplication.shared.activate(ignoringOtherApps: true)
-            // Open the Change Task window via notification
-            NotificationCenter.default.post(name: .showChangeTaskWindow, object: nil)
-        }
-    }
-}
-
-extension Notification.Name {
-    static let showChangeTaskWindow = Notification.Name("showChangeTaskWindow")
 }
