@@ -12,6 +12,7 @@ enum TaskState: String {
 class TaskManager: ObservableObject {
     @Published var currentTask: TaskEntry?
     @Published var elapsedTime: TimeInterval = 0
+    @Published var showCompletionFlash: Bool = false
 
     private let persistence: PersistenceController
     private var timer: Timer?
@@ -185,7 +186,11 @@ class TaskManager: ObservableObject {
         task.state = TaskState.completed.rawValue
         task.endedAt = Date()
         persistence.save()
-        enterIdle()
+        showCompletionFlash = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.showCompletionFlash = false
+            self?.enterIdle()
+        }
     }
 
     func switchTask(to name: String) {
