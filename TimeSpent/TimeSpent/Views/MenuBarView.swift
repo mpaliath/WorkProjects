@@ -124,7 +124,10 @@ struct MenuBarView: View {
 
                 Button("Start", action: switchToNew)
                     .buttonStyle(.borderedProminent)
-                    .disabled(newTaskName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled({
+                        let name = newTaskName.trimmingCharacters(in: .whitespaces)
+                        return name.isEmpty || name.uppercased() == "IDLE"
+                    }())
             }
             .padding(.horizontal, 12)
 
@@ -251,7 +254,7 @@ struct MenuBarView: View {
 
     private func switchToNew() {
         let name = newTaskName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty, name.uppercased() != "IDLE" else { return }
         taskManager.switchTask(to: name)
         newTaskName = ""
         reloadTasks()
