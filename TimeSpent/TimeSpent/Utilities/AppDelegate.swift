@@ -47,10 +47,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setupObservers() {
-        // Observe task changes to update the status item
         taskManager.$currentTask
             .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.updateStatusItemAppearance() }
+            .sink { [weak self] _ in
+                self?.updateStatusItemAppearance()
+                self?.closePopover()
+            }
             .store(in: &cancellables)
 
         taskManager.$elapsedTime
@@ -89,6 +91,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .foregroundColor: isColored ? NSColor.white : NSColor.controlTextColor
         ]
         button.attributedTitle = NSAttributedString(string: title, attributes: attrs)
+    }
+
+    private func closePopover() {
+        if popover?.isShown == true {
+            popover.performClose(nil)
+        }
     }
 
     @objc private func togglePopover() {

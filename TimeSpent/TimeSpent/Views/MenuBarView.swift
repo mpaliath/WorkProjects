@@ -56,7 +56,8 @@ struct MenuBarView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
         }
-        .frame(width: 340)
+        .frame(width: 340, height: 420)
+        .clipped()
         .onAppear { reloadTasks() }
         .alert("Delete Task", isPresented: $showDeleteConfirmation) {
             Button("Delete", role: .destructive) {
@@ -97,14 +98,14 @@ struct MenuBarView: View {
                 }
             }
             
-            if taskManager.currentTask?.name != "IDLE" {
-                Button(action: markComplete) {
-                    Label("Mark Complete", systemImage: "checkmark.circle.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
+            Button(action: markComplete) {
+                Label("Mark Complete", systemImage: "checkmark.circle.fill")
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+            .disabled(taskManager.currentTask?.name == "IDLE" || taskManager.showCompletionFlash)
+            .opacity(taskManager.currentTask?.name != "IDLE" || taskManager.showCompletionFlash ? 1 : 0)
 
         }
         .padding(.horizontal, 12)
@@ -128,29 +129,25 @@ struct MenuBarView: View {
             .padding(.horizontal, 12)
 
             // All tasks in one list: paused first, then completed
-            if !inactiveTasks.isEmpty || !completedTasks.isEmpty {
-                ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(inactiveTasks, id: \.id) { task in
-                            taskRow(task, icon: "play.circle", color: .blue) {
-                                resumeTask(task)
-                            }
-                        }
-                        ForEach(completedTasks, id: \.id) { task in
-                            taskRow(task, icon: "checkmark.circle.fill", color: .green) {
-                                newTaskName = task.name ?? ""
-                            }
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(inactiveTasks, id: \.id) { task in
+                        taskRow(task, icon: "play.circle", color: .blue) {
+                            resumeTask(task)
                         }
                     }
-                    .padding(.horizontal, 12)
+                    ForEach(completedTasks, id: \.id) { task in
+                        taskRow(task, icon: "checkmark.circle.fill", color: .green) {
+                            newTaskName = task.name ?? ""
+                        }
+                    }
                 }
-                .frame(maxHeight: 220)
+                .padding(.horizontal, 12)
             }
 
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
-        .frame(minHeight: 200, maxHeight: 350)
     }
 
     // MARK: - Report Tab
