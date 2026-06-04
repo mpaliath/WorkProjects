@@ -28,10 +28,11 @@ class TaskManager: ObservableObject {
     var formattedElapsed: String {
         let hours = Int(elapsedTime) / 3600
         let minutes = (Int(elapsedTime) % 3600) / 60
+        let seconds = Int(elapsedTime) % 60
         if hours > 0 {
-            return "\(hours)h \(minutes)m"
+            return String(format: "%dh %02dm %02ds", hours, minutes, seconds)
         }
-        return "\(minutes)m"
+        return String(format: "%dm %02ds", minutes, seconds)
     }
 
     init(persistence: PersistenceController = .shared) {
@@ -81,7 +82,7 @@ class TaskManager: ObservableObject {
         if let existing = try? context.fetch(request).first {
             currentTask = existing
         } else {
-            createTask(name: "IDLE")
+            enterIdle()
         }
         // Start a fresh tracking session
         sessionStart = Date()
@@ -139,6 +140,31 @@ class TaskManager: ObservableObject {
 
     // MARK: - Task Actions
 
+    /// Transition to the IDLE state, reusing the single IDLE entry if it exists
+    private func enterIdle() {
+        let context = persistence.container.viewContext
+        let request: NSFetchRequest<TaskEntry> = TaskEntry.fetchRequest()
+        request.predicate = NSPredicate(format: "name == %@", "IDLE")
+        request.fetchLimit = 1
+
+        let idleTask: TaskEntry
+        if let existing = try? context.fetch(request).first {
+            idleTask = existing
+        } else {
+            idleTask = TaskEntry(context: context)
+            idleTask.id = UUID()
+            idleTask.name = "IDLE"
+        }
+        idleTask.state = TaskState.active.rawValue
+        idleTask.startedAt = Date()
+        idleTask.accumulatedTime = 0
+        idleTask.endedAt = nil
+        currentTask = idleTask
+        sessionStart = Date()
+        persistence.save()
+        updateElapsedTime()
+    }
+
     func createTask(name: String) {
         let context = persistence.container.viewContext
         let task = TaskEntry(context: context)
@@ -159,7 +185,7 @@ class TaskManager: ObservableObject {
         task.state = TaskState.completed.rawValue
         task.endedAt = Date()
         persistence.save()
-        createTask(name: "IDLE")
+        enterIdle()
     }
 
     func switchTask(to name: String) {
@@ -179,15 +205,10 @@ class TaskManager: ObservableObject {
             current.endedAt = Date()
         }
 
-        // Create a new active entry for the resumed task
-        let context = persistence.container.viewContext
-        let newEntry = TaskEntry(context: context)
-        newEntry.id = UUID()
-        newEntry.name = task.name
-        newEntry.startedAt = Date()
-        newEntry.accumulatedTime = 0
-        newEntry.state = TaskState.active.rawValue
-        currentTask = newEntry
+        // Reactivate the existing entry
+        task.state = TaskState.active.rawValue
+        task.endedAt = nil
+        currentTask = task
         sessionStart = Date()
         persistence.save()
         updateElapsedTime()
@@ -199,17 +220,24 @@ class TaskManager: ObservableObject {
         request.predicate = NSPredicate(format: "state == %@", TaskState.inactive.rawValue)
         request.sortDescriptors = [NSSortDescriptor(keyPath: \TaskEntry.endedAt, ascending: false)]
 
-        // Deduplicate by name - only show unique task names
         guard let results = try? context.fetch(request) else { return [] }
-        var seen = Set<String>()
-        var unique = [TaskEntry]()
-        for entry in results {
-            if let name = entry.name, !seen.contains(name) {
-                seen.insert(name)
-                unique.append(entry)
-            }
-        }
-        return unique
+        let currentId = currentTask?.id
+        return results.filter { $0.id != currentId }
+    }
+
+    func fetchCompletedTasks() -> [TaskEntry] {
+        let context = persistence.container.viewContext
+        let request: NSFetchRequest<TaskEntry> = TaskEntry.fetchRequest()
+        request.predicate = NSPredicate(format: "state == %@ AND name != %@", TaskState.completed.rawValue, "IDLE")
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \TaskEntry.endedAt, ascending: false)]
+
+        return (try? context.fetch(request)) ?? []
+    }
+
+    func deleteTask(_ task: TaskEntry) {
+        let context = persistence.container.viewContext
+        context.delete(task)
+        persistence.save()
     }
 
     func fetchAllTasks() -> [TaskEntry] {

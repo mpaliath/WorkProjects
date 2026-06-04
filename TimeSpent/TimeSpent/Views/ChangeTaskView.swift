@@ -6,6 +6,9 @@ struct ChangeTaskView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var newTaskName: String = ""
     @State private var inactiveTasks: [TaskEntry] = []
+    @State private var completedTasks: [TaskEntry] = []
+    @State private var taskToDelete: TaskEntry?
+    @State private var showDeleteConfirmation: Bool = false
 
     var body: some View {
         VStack(spacing: 20) {
@@ -34,22 +37,14 @@ struct ChangeTaskView: View {
                 .padding(.vertical, 4)
             }
 
-            // Action buttons
-            HStack(spacing: 12) {
-                Button(action: markComplete) {
-                    Label("Mark Complete", systemImage: "checkmark.circle.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
-                .disabled(taskManager.currentTask?.name == "IDLE")
-
-                Button(action: openReport) {
-                    Label("View Report", systemImage: "chart.bar.doc.horizontal")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
+            // Action button
+            Button(action: markComplete) {
+                Label("Mark Complete", systemImage: "checkmark.circle.fill")
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+            .disabled(taskManager.currentTask?.name == "IDLE")
 
             Divider()
 
@@ -83,8 +78,9 @@ struct ChangeTaskView: View {
                                         Text(task.name ?? "Unknown")
                                             .fontWeight(.medium)
                                         Spacer()
-                                        Text("paused")
+                                        Text(formattedTime(task.accumulatedTime))
                                             .font(.caption)
+                                            .monospacedDigit()
                                             .foregroundColor(.secondary)
                                     }
                                     .padding(.horizontal, 8)
@@ -93,6 +89,52 @@ struct ChangeTaskView: View {
                                     .cornerRadius(6)
                                 }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button(role: .destructive, action: { deleteTask(task) }) {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 150)
+                }
+            }
+
+            // Completed tasks section
+            if !completedTasks.isEmpty {
+                Divider()
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Completed Tasks")
+                        .font(.headline)
+
+                    ScrollView {
+                        VStack(spacing: 4) {
+                            ForEach(completedTasks, id: \.id) { task in
+                                Button(action: { newTaskName = task.name ?? "" }) {
+                                    HStack {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.green)
+                                        Text(task.name ?? "Unknown")
+                                            .fontWeight(.medium)
+                                        Spacer()
+                                        Text(formattedTime(task.accumulatedTime))
+                                            .font(.caption)
+                                            .monospacedDigit()
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 6)
+                                    .background(Color.green.opacity(0.05))
+                                    .cornerRadius(6)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button(role: .destructive, action: { deleteTask(task) }) {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                }
                             }
                         }
                     }
@@ -104,13 +146,30 @@ struct ChangeTaskView: View {
         }
         .padding(20)
         .onAppear {
-            inactiveTasks = taskManager.fetchInactiveTasks()
+            reloadTasks()
         }
+        .alert("Delete Task", isPresented: $showDeleteConfirmation) {
+            Button("Delete", role: .destructive) {
+                if let task = taskToDelete {
+                    confirmDeleteTask(task)
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                taskToDelete = nil
+            }
+        } message: {
+            Text("This task has tracked time. Are you sure you want to delete it?")
+        }
+    }
+
+    private func reloadTasks() {
+        inactiveTasks = taskManager.fetchInactiveTasks()
+        completedTasks = taskManager.fetchCompletedTasks()
     }
 
     private func markComplete() {
         taskManager.markCurrentComplete()
-        inactiveTasks = taskManager.fetchInactiveTasks()
+        reloadTasks()
     }
 
     private func switchToNew() {
@@ -118,15 +177,35 @@ struct ChangeTaskView: View {
         guard !name.isEmpty else { return }
         taskManager.switchTask(to: name)
         newTaskName = ""
-        inactiveTasks = taskManager.fetchInactiveTasks()
+        reloadTasks()
     }
 
     private func resumeTask(_ task: TaskEntry) {
         taskManager.resumeTask(task)
-        inactiveTasks = taskManager.fetchInactiveTasks()
+        reloadTasks()
     }
 
-    private func openReport() {
-        openWindow(id: "report")
+    private func deleteTask(_ task: TaskEntry) {
+        if task.accumulatedTime > 0 {
+            taskToDelete = task
+            showDeleteConfirmation = true
+        } else {
+            confirmDeleteTask(task)
+        }
+    }
+
+    private func confirmDeleteTask(_ task: TaskEntry) {
+        taskManager.deleteTask(task)
+        taskToDelete = nil
+        reloadTasks()
+    }
+
+    private func formattedTime(_ time: Double) -> String {
+        let hours = Int(time) / 3600
+        let minutes = (Int(time) % 3600) / 60
+        if hours > 0 {
+            return String(format: "%dh %02dm", hours, minutes)
+        }
+        return "\(minutes)m"
     }
 }
