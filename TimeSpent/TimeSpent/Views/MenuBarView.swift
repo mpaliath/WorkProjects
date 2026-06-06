@@ -177,7 +177,7 @@ struct MenuBarView: View {
                             Text("Time")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
-                                .frame(width: 60, alignment: .trailing)
+                                .frame(width: 80, alignment: .trailing)
                         }
                         .padding(.horizontal, 12)
                         .padding(.bottom, 4)
@@ -194,7 +194,7 @@ struct MenuBarView: View {
                                     .frame(width: 70)
                                 Text(formattedTime(task.accumulatedTime))
                                     .font(.system(.caption, design: .monospaced))
-                                    .frame(width: 60, alignment: .trailing)
+                                    .frame(width: 80, alignment: .trailing)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 4)
@@ -283,10 +283,11 @@ struct MenuBarView: View {
     private func formattedTime(_ time: Double) -> String {
         let hours = Int(time) / 3600
         let minutes = (Int(time) % 3600) / 60
+        let seconds = Int(time) % 60
         if hours > 0 {
-            return String(format: "%dh %02dm", hours, minutes)
+            return String(format: "%dh %02dm %02ds", hours, minutes, seconds)
         }
-        return "\(minutes)m"
+        return String(format: "%dm %02ds", minutes, seconds)
     }
 }
 
