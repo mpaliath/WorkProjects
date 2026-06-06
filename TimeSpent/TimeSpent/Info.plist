@@ -4,10 +4,12 @@
 <dict>
     <key>LSUIElement</key>
     <true/>
+    <key>CFBundleExecutable</key>
+    <string>TimeSpent</string>
     <key>CFBundleName</key>
-    <string>TimeSpent</string>
+    <string>Where Did My Time Go</string>
     <key>CFBundleDisplayName</key>
-    <string>TimeSpent</string>
+    <string>Where Did My Time Go</string>
     <key>CFBundleIdentifier</key>
     <string>com.timespent.app</string>
     <key>CFBundleVersion</key>
@@ -18,5 +20,7 @@
     <string>APPL</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.productivity</string>
 </dict>
 </plist>
