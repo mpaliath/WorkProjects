@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 
 enum MenuBarTab: String, CaseIterable {
     case tasks = "Tasks"
@@ -14,6 +15,7 @@ struct MenuBarView: View {
     @State private var allTasks: [TaskEntry] = []
     @State private var taskToDelete: TaskEntry?
     @State private var showDeleteConfirmation: Bool = false
+    @State private var autoStartEnabled: Bool = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,6 +54,18 @@ struct MenuBarView: View {
                 .font(.caption)
 
                 Spacer()
+
+                Button(action: toggleAutoStart) {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(autoStartEnabled ? Color.green : Color.red)
+                            .frame(width: 6, height: 6)
+                        Text("Start at Login")
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(autoStartEnabled ? .primary : .secondary)
+                .font(.caption)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -278,6 +292,19 @@ struct MenuBarView: View {
         taskManager.deleteTask(task)
         taskToDelete = nil
         reloadTasks()
+    }
+
+    private func toggleAutoStart() {
+        do {
+            if autoStartEnabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+            autoStartEnabled = SMAppService.mainApp.status == .enabled
+        } catch {
+            print("Failed to toggle auto-start: \(error)")
+        }
     }
 
     private func formattedTime(_ time: Double) -> String {
