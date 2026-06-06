@@ -2,25 +2,25 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>LSUIElement</key>
-    <true/>
-    <key>CFBundleExecutable</key>
-    <string>TimeSpent</string>
-    <key>CFBundleName</key>
-    <string>Where Did My Time Go</string>
-    <key>CFBundleDisplayName</key>
-    <string>Where Did My Time Go</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.timespent.app</string>
-    <key>CFBundleVersion</key>
-    <string>1</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>13.0</string>
-    <key>LSApplicationCategoryType</key>
-    <string>public.app-category.productivity</string>
+	<key>CFBundleDisplayName</key>
+	<string>Where Did My Time Go</string>
+	<key>CFBundleExecutable</key>
+	<string>TimeSpent</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.timespent.app</string>
+	<key>CFBundleName</key>
+	<string>Where Did My Time Go</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
 </dict>
 </plist>
