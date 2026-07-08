@@ -17,6 +17,7 @@ class TaskManager: ObservableObject {
     private let persistence: PersistenceController
     private var timer: Timer?
     private var sessionStart: Date? // when current tracking session began
+    private var currentSession: TimeSession? // the active TimeSession record
     private var isPaused: Bool = false
 
     var menuBarTitle: String {
@@ -50,6 +51,7 @@ class TaskManager: ObservableObject {
         guard isPaused else { return }
         isPaused = false
         sessionStart = Date()
+        beginSession()
         startTimer()
     }
 
@@ -67,7 +69,32 @@ class TaskManager: ObservableObject {
         guard let task = currentTask, let start = sessionStart else { return }
         let sessionElapsed = Date().timeIntervalSince(start)
         task.accumulatedTime += sessionElapsed
+        closeSession()
         sessionStart = Date() // reset session start
+        persistence.save()
+    }
+
+    // MARK: - TimeSession Management
+
+    /// Create a new TimeSession record for the current task
+    private func beginSession() {
+        guard let task = currentTask else { return }
+        let context = persistence.container.viewContext
+        let session = TimeSession(context: context)
+        session.id = UUID()
+        session.startedAt = Date()
+        session.task = task
+        currentSession = session
+        persistence.save()
+    }
+
+    /// Close the current TimeSession record with end time and duration
+    private func closeSession() {
+        guard let session = currentSession, let start = session.startedAt else { return }
+        let now = Date()
+        session.endedAt = now
+        session.duration = now.timeIntervalSince(start)
+        currentSession = nil
         persistence.save()
     }
 
@@ -88,6 +115,7 @@ class TaskManager: ObservableObject {
         // Start a fresh tracking session
         sessionStart = Date()
         isPaused = false
+        beginSession()
         updateElapsedTime()
     }
 
@@ -162,6 +190,7 @@ class TaskManager: ObservableObject {
         idleTask.endedAt = nil
         currentTask = idleTask
         sessionStart = Date()
+        beginSession()
         persistence.save()
         updateElapsedTime()
     }
@@ -176,6 +205,7 @@ class TaskManager: ObservableObject {
         task.state = TaskState.active.rawValue
         currentTask = task
         sessionStart = Date()
+        beginSession()
         persistence.save()
         updateElapsedTime()
     }
@@ -215,6 +245,7 @@ class TaskManager: ObservableObject {
         task.endedAt = nil
         currentTask = task
         sessionStart = Date()
+        beginSession()
         persistence.save()
         updateElapsedTime()
     }
